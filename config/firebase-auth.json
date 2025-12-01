@@ -1,0 +1,13 @@
+{
+    "type": "service_account",
+    "project_id": "grouptourproject",
+    "private_key_id": "41de15713eb77917ae72da6a42eb355eb4387f1e",
+    "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC98PE9mdy0x/3F\ngZboH/Zp3nXcBkHaPgsJOjPoNriTDqExoJdEvOdOV0JzwWpNvZ93GnYBd+M5vhGb\nf3h47ME1d9lbdbOrgTGKm+pa3NbfK13o4Bre+CflYzXtP3U5/YUDwYaykaf++ADI\nOlIyVoZqbZXOOkcNTKaXSusTR5tIw+Bfx0Y/ZnJIPY2jxb+R1oQwN4SnTxHKeZnF\nVSHjvrbJLnH0aw6EAv2CO5kVXqtwIWKvXrtA2wCjhh6mXcA4qvQRMi5/pU7/y6ji\nbYfWAZWYYOORK1cuwMfu34/fFJzh3KBqqpFmTGgh6TZB/1RyG14NJl5QkHfYwRwk\nghjTPUU5AgMBAAECggEADpntEZ04WDVfjsVNgn6ihLTzPnzEpzBJzOXKg7lhKvze\n61+7AS+8YEtY8mkV8O/4yEEifS5oK1IvLFL6QeGBYMjbzqoXq8F8u3kM5PtBEVrW\nF0bTCfztpDaiOKC+ND0G8qj339ZOoc0S0lGZbAE2yAuwjm/wcldIHy1FMPA6Qbea\n6eFK11i65A38WJBsc0liG13FR3q8kd+RXglTygundTj7IhA2+KC9nvSJv6CG57Nk\nTaWR2OufvTMO6EJWD4p2hTuGdrXeKWWSh/sLg87hr8GiNepHuaruipN+XSC98BRk\nDss8gz2iIubsYhaE1FZcAmAX/gRUeu34mENitOQceQKBgQD5MTd6Y6wgOqzXuxJo\nLwIRKwYHEIlU3meF97SL16himc6yLqntw3QK7Rd/TcVODEUoRVJKIi2Tb39IM7cP\naDzil3B1P/KtbjeS/xhLA0n4XepBy18V878B8ZUGhHMvpskBV2zPQiPLIQ9Ksgo7\nXurFAAfsFXsFSJY3LFlfm8PBYwKBgQDDIVbzJ95i4iAwPZ9E55BjvPE6p4pIhwu2\noXxQXM7O6BxaF38EdPZKTXxHGOMekpgJLHf9V0+XPDfRGKXCgO43s/yu3u5yC1eE\n41rASTHl3BX8WIXyXr8YVTKBMTZBy0UBY/gtvZvkA4qV1r78RVVek/k7WKQbgYKf\ni7kwT2rPswKBgQCZSlBhZo0M6mtG7ho9oqU34Gp90Ata/NFcFOuolspLlWgULiZ0\nT6bDzeOFeVblUyD7y+D6H5o/tvfqd32l6a6CiTwxtFvZmhJvx6KvCl/nfAZN4Qgm\nHeIjFPRipPmil4vQ2nHh8ULJgxXAElO+//2VoBY/gVtC/csCN7Lm4JAEFwKBgErA\nMOEBeu4CljYkxSjOVMAAl6DSoeTa5x/ViRv4EbmtrX7N1XjNnbQlLuDFpewGWHvb\nLzQ8CF91UCSn/ogegCOSrdAH0uyZb7OWrSNQZu8Zesqq1tVcenRF3w0i3xghWJQJ\nyf8rzdZxjNuN4qgdn3CV2zpi4Ksw1+tqyUy6f76FAoGBAM/3n810WHFsRD/zCO69\nr6um5h/5nR4JhHEsndTl8cq3ivgmnEp9b+8PDBD4PPa2558cWth8rJjJKYRyDvW4\nk6CC+thUkvpIZ/+ve/3GmzIiNq1YzW9M5Oq4MxNCwdsQd75lHatpIP0zsaRZ5bMp\nTZDDY71YGHm0EziAIbmYE+2f\n-----END PRIVATE KEY-----\n",
+    "client_email": "firebase-adminsdk-fbsvc@grouptourproject.iam.gserviceaccount.com",
+    "client_id": "109552052776279229228",
+    "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+    "token_uri": "https://oauth2.googleapis.com/token",
+    "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+    "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40grouptourproject.iam.gserviceaccount.com",
+    "universe_domain": "googleapis.com"
+  }

@@ -1,0 +1,52 @@
+1. login
+2. dashboard
+	total agent , total user, total bookings, earnnings (counters)
+	last 5 bookings (table)
+	new users (table)
+
+3. location add (photo,name, lat, long)
+4. location list (edit, delete)
+5. agent list (mobile ,name, address, website_url, agent_earnnings_amount) [account]
+6. agent earning details (user, booking amount , refund amount)
+
+6. agent details (cover_photo, profile_photo, name, mobile ,tag_line, address, map(lat,long), website_url,
+google_profile,fb_profile,agent_type,parent_id ,access)
+
+7. userLIst (mobile ,name, address, profile_photo, user_spend_amount)
+
+8. Bookings(user ,agent ,package, start_date,end_date, member, map(lat,long), status) [Details]
+9. Booking Details
+(package image, user ,agent ,package, start_date,end_date, adult,children, coupon_code ,coupon_discount, final_amount,
+transaction_no,status(pending,accepted,rejected,cancelled))
+
+10. Request Quotes table (user, location, adult, child)
+11. coupon add (name, coupon_type, discount_unit/amount, location)
+12. coupon list
+13. logout
+
+
+
+--- flash write in app\Http\Middleware\HandleInertiaRequests.php
+ use it on every page.
+
+
+npm install jquery
+
+npm install jquery datatables.net datatables.net-dt
+
+npm install jquery datatables.net datatables.net-dt
+
+composer require tightenco/ziggy    -- help to route() which is APP_URL
+
+
+
+------ HOw to deploy cpanel
+1. .env APP_URL chnage live url.
+2. .env ASSET_URL change asset path like /public.
+3. npm run build
+4. project zip and upload to server
+5. move index.php and .htaccess public directory to main directory
+6. ../ remove in index.php
+7. change database credential .env file local to server.
+8.
+
