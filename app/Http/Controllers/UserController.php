@@ -47,13 +47,23 @@ class UserController extends Controller
         }
 
         $customer = $auth['customer'];
-        $today = Carbon::today();
+        $today = Carbon::today()->toDateString();
 
         $booking = Booking::where(['customer_id'=>$customer->id])->count();
         if ($booking==0) {
-            $coupon = Coupon::where(['status'=>'Active','user_type'=>'new_user'])->where('available_for','>','applied')->whereDate('sdate', '<=', $today)->whereDate('edate', '>=', $today)->first();
+            $coupon = Coupon::where(['status'=>'Active','user_type'=>'new_user'])
+                ->where('available_for','>','applied')
+                ->where('sdate', '<=', $today)
+                ->where('edate', '>=', $today)
+                ->where('status','Active')
+                ->first();
         } else {
-            $coupon = Coupon::where(['status'=>'Active','user_type'=>'all_user'])->where('available_for','>','applied')->whereDate('sdate', '<=', $today)->whereDate('edate', '>=', $today)->first();
+            $coupon = Coupon::where(['status'=>'Active','user_type'=>'all_user'])
+                ->where('available_for','>','applied')
+                ->where('sdate', '<=', $today)
+                ->where('edate', '>=', $today)
+                ->where('status','Active')
+                ->first();
         }
 
         // $coupon = Coupon::all();
@@ -238,9 +248,9 @@ class UserController extends Controller
                     $query->select('id', 'package_id', 'star', 'message');
                 }
             ])
-            ->paginate();
+            ->get();
 
-        $wishlist->getCollection()->transform(function ($item) {
+        $wishlist->transform(function ($item) {
             if ($item->package) {
                 // Calculate package rating
                 if ($item->package->reviews && $item->package->reviews->count() > 0) {
@@ -288,7 +298,7 @@ class UserController extends Controller
                 'location' => 'required|string:255|exists:locations,name',
                 'sdate'    => 'required|date',
                 'edate'    => 'required|date',
-                'edults'   => 'required|integer',
+                'adults'   => 'required|integer',
                 'kids'     => 'nullable|integer'
             ]);
 
@@ -303,7 +313,7 @@ class UserController extends Controller
                 'location'      => $request->location,
                 'sdate'         => $request->sdate,
                 'edate'         => $request->edate,
-                'edults'        => $request->edults,
+                'edults'        => $request->adults,
                 'kids'          => $request->kids
             ]);
 
@@ -676,20 +686,36 @@ class UserController extends Controller
                 'currency' =>'nullable',
             ]);
 
-            $amount = (int)$request->amount;
-            $booking_charge = (int)$request->booking_charge;
-            // dd($booking_charge);
-            $transfer_amount = $amount - $booking_charge;
-            $booking_tax = (int)$request->booking_tax;
-            $platform = $booking_charge + $booking_tax;
-            $transfer_amount = $amount - $platform ;
+            // Convert amounts from rupees to paise (Razorpay expects amounts in paise)
+            $amount = (float)$request->amount;
+            $booking_charge = (float)$request->booking_charge;
+            $booking_tax = (float)$request->booking_tax;
 
-            // dd($transfer_amount);
+            // Calculate transfer amount
+            $platform = $booking_charge + $booking_tax;
+            $transfer_amount = $amount - $platform;
+
+            // Convert to paise (multiply by 100)
+            $amount_paise = (int)round($amount * 100);
+            $transfer_amount_paise = (int)round($transfer_amount * 100);
+
+            // Razorpay minimum amount is ₹1 (100 paise)
+            if ($amount_paise < 100) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Order amount must be at least ₹1.'
+                ], 400);
+            }
+
+            // Ensure transfer amount is not negative
+            if ($transfer_amount_paise < 0) {
+                $transfer_amount_paise = 0;
+            }
+
             $agent = Agent::where('id',$request->agent_id)->with('agent_payment_account')->first();
             $razorpayAccountId = $agent->agent_payment_account->razorpayAccountId;
-            // dd($bank_account_no);
 
-            $response = $this->razorpay_order_create($request,$amount,$razorpayAccountId,$transfer_amount,$agent);
+            $response = $this->razorpay_order_create($request, $amount_paise, $razorpayAccountId, $transfer_amount_paise, $agent);
 
             if ($response->successful()) {
                 return response()->json([
@@ -697,9 +723,19 @@ class UserController extends Controller
                     'order' => $response->json()
                 ],$response->status());
             } else {
+                $errorResponse = $response->json();
+                $errorMessage = $errorResponse['error']['description'] ?? 'Payment gateway error occurred.';
+
+                // Handle specific Razorpay error messages
+                if (isset($errorResponse['error']['description']) &&
+                    stripos($errorResponse['error']['description'], 'minimum amount') !== false) {
+                    $errorMessage = 'Order amount must be at least ₹1. Please check your booking amount.';
+                }
+
                 return response()->json([
                     'success' => false,
-                    'message' => $response->json()
+                    'message' => $errorMessage,
+                    'error' => $errorResponse
                 ], $response->status());
             }
         } catch (\Exception $e) {

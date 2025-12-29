@@ -52,9 +52,13 @@ Route::get('invoice/admin/{booking_id}/download', [BookingController::class, 'do
 
         Route::get('agents',[AdminController::class,'agents'])->name('agents');
         Route::get('agent/deatils/{id}',[AdminController::class,'agent_details'])->name('agent.details');
+        Route::post('agent/deactivate/{id}',[AdminController::class,'agent_deactivate'])->name('agent.deactivate');
+        Route::post('agent/activate/{id}',[AdminController::class,'agent_activate'])->name('agent.activate');
 
         Route::get('users',[AdminController::class,'users'])->name('users');
         Route::get('user-details/{id}',[AdminController::class,'user_details'])->name('user.details');
+        Route::post('customer/deactivate/{id}',[AdminController::class,'customer_deactivate'])->name('customer.deactivate');
+        Route::post('customer/activate/{id}',[AdminController::class,'customer_activate'])->name('customer.activate');
 
         Route::get('packages',[AdminController::class,'packages'])->name('packages');
         Route::get('active-packages',[AdminController::class,'active_packages'])->name('active.packages');

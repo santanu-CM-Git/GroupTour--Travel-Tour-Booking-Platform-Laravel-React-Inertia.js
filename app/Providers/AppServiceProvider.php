@@ -19,6 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Set default timezone to Indian Standard Time
+        // This is already set in config/app.php, but we ensure it's applied
+        date_default_timezone_set(config('app.timezone'));
     }
 }

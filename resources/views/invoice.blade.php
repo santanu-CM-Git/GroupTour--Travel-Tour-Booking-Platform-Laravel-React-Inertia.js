@@ -2,6 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Invoice #{{ $invoice_no }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
@@ -20,6 +21,8 @@
         body {
             font-family: Arial, sans-serif;
             font-size: 12px;
+            margin: 0;
+            padding: 0;
         }
 
         .invoice-header {
@@ -61,6 +64,159 @@
 
         .mt-5 {
             margin-top: 2rem !important;
+        }
+
+        /* Mobile Responsive Styles */
+        @media (max-width: 768px) {
+            body {
+                padding: 0;
+                margin: 0;
+            }
+
+            .invoice-container {
+                margin: 0 !important;
+                padding: 0 10px !important;
+                max-width: 100%;
+            }
+
+            .invoice-container .my-4 {
+                margin-top: 0.5rem !important;
+                margin-bottom: 0.5rem !important;
+            }
+
+            .card {
+                margin: 0;
+                border-left: none;
+                border-right: none;
+            }
+
+            .card-body {
+                padding: 15px 10px !important;
+            }
+
+            .invoice-header {
+                padding: 8px 0;
+            }
+
+            .invoice-header .row {
+                margin: 0;
+            }
+
+            .invoice-header .col-md-6 {
+                padding: 5px 10px;
+            }
+
+            .invoice-header h2 {
+                font-size: 18px;
+                margin-bottom: 5px;
+            }
+
+            .invoice-header h1 {
+                font-size: 20px;
+                margin-bottom: 5px;
+            }
+
+            .invoice-header p {
+                font-size: 11px;
+                margin-bottom: 3px;
+            }
+
+            .invoice-details {
+                margin-bottom: 15px;
+                padding: 0 10px;
+            }
+
+            .invoice-details h4 {
+                font-size: 14px;
+                margin-bottom: 5px;
+            }
+
+            .invoice-details p {
+                font-size: 11px;
+                margin-bottom: 3px;
+            }
+
+            .table {
+                font-size: 11px;
+                margin-bottom: 15px;
+            }
+
+            .table th,
+            .table td {
+                padding: 8px 5px !important;
+                font-size: 10px;
+            }
+
+            .text-end {
+                padding: 0 10px;
+            }
+
+            .text-end p {
+                font-size: 11px;
+                margin-bottom: 3px;
+            }
+
+            .text-end h4 {
+                font-size: 16px;
+                margin-bottom: 5px;
+            }
+
+            .text-end h5 {
+                font-size: 14px;
+                margin-bottom: 5px;
+            }
+
+            .mt-4 {
+                margin-top: 0.75rem !important;
+            }
+
+            .mt-5 {
+                margin-top: 1rem !important;
+            }
+
+            .mb-4 {
+                margin-bottom: 0.75rem !important;
+            }
+
+            .no-print {
+                padding: 10px;
+                text-align: center !important;
+            }
+
+            .no-print .btn {
+                width: 100%;
+                margin: 5px 0 !important;
+                padding: 8px;
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .invoice-container {
+                padding: 0 5px !important;
+            }
+
+            .card-body {
+                padding: 10px 5px !important;
+            }
+
+            .invoice-header h2 {
+                font-size: 16px;
+            }
+
+            .invoice-header h1 {
+                font-size: 18px;
+            }
+
+            .table th,
+            .table td {
+                padding: 6px 3px !important;
+                font-size: 9px;
+            }
+
+            .text-end h4 {
+                font-size: 14px;
+            }
         }
     </style>
 </head>

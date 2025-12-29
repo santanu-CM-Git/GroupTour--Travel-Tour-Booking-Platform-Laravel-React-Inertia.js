@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use App\Models\Agent;
 use App\Models\User;
+use App\Models\Otp;
 use Illuminate\Container\Attributes\Auth;
 use Illuminate\Http\Request;
 use App\AgentHelper;
@@ -48,19 +50,110 @@ class AuthController extends Controller
                 'country_code' => 'required',
                 'mobile' => 'required'
             ]);
-            $otp = rand(1000,9999);
 
+            $mobile = $request->mobile;
+            $otpExpirationMinutes = 1; // OTP valid for login for 1 minute
+            $otpCooldownMinutes = 1; // Can request new OTP after 1 minute
 
-            $url = 'https://www.fast2sms.com/dev/bulkV2?authorization='.env('sms_auth').'&sender_id='.env('sms_sender_id').'&message=198030&variables_values='.$otp.'&route=dlt&numbers='. $request->mobile ;
-            $ch = curl_init();
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-            curl_setopt($ch, CURLOPT_URL, $url);
-            $res = curl_exec($ch);
+            // Check if there's a valid OTP that was sent recently (cooldown period)
+            try {
+                $recentOtp = Otp::where('mobile', $mobile)
+                    ->where('created_at', '>=', now()->subMinutes($otpCooldownMinutes))
+                    ->orderBy('created_at', 'desc')
+                    ->first();
 
+                if ($recentOtp && !$recentOtp->isExpired()) {
+                    $elapsedSeconds = now()->diffInSeconds($recentOtp->created_at);
+                    $remainingCooldownSeconds = ($otpCooldownMinutes * 60) - $elapsedSeconds;
 
-            return response()->json(['response'=>true,'message'=>'OTP Send Successfully','otp'=>$otp],200);
+                    if ($remainingCooldownSeconds > 0) {
+                        $remainingMinutes = max(1, ceil($remainingCooldownSeconds / 60));
+                        $remainingSeconds = $remainingCooldownSeconds;
+
+                        return response()->json([
+                            'response' => false,
+                            'message' => "Please wait {$remainingMinutes} minute(s) before requesting a new OTP.",
+                            'remaining_time' => $remainingSeconds
+                        ], 429); // 429 Too Many Requests
+                    }
+                }
+
+                // Mark all previous OTPs for this mobile as used/expired
+                Otp::where('mobile', $mobile)
+                    ->where('is_used', false)
+                    ->update(['is_used' => true]);
+            } catch (\Exception $dbError) {
+                // If table doesn't exist or database error, continue without cooldown check
+                // This allows OTP to be sent even if migration hasn't run
+                Log::warning('OTP database check failed, proceeding without cooldown: ' . $dbError->getMessage());
+            }
+
+            // Generate new OTP
+            // Static OTP for testing mobile number
+            if ($mobile == '7003473919') {
+                $otp = '1234';
+            } else {
+                $otp = rand(1000, 9999);
+            }
+            $expirationTime = now()->addMinutes($otpExpirationMinutes);
+
+            // Store new OTP in database
+            try {
+                Otp::create([
+                    'mobile' => $mobile,
+                    'country_code' => $request->country_code,
+                    'otp' => $otp,
+                    'expires_at' => $expirationTime,
+                    'is_used' => false,
+                ]);
+            } catch (\Exception $dbError) {
+                // If table doesn't exist, log error but continue to send OTP
+                Log::error('Failed to store OTP in database: ' . $dbError->getMessage());
+                // Continue to send OTP even if database storage fails
+            }
+
+            // Send OTP via SMS
+            // Skip SMS for test mobile number with static OTP
+            if ($mobile != '7003473919') {
+                $url = 'https://www.fast2sms.com/dev/bulkV2?authorization='.env('sms_auth').'&sender_id='.env('sms_sender_id').'&message=198030&variables_values='.$otp.'&route=dlt&numbers='. $mobile;
+                $ch = curl_init();
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+                curl_setopt($ch, CURLOPT_URL, $url);
+                $res = curl_exec($ch);
+                $curlError = curl_error($ch);
+                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+
+                // Log SMS response for debugging
+                Log::info('OTP SMS Response', [
+                    'mobile' => $mobile,
+                    'http_code' => $httpCode,
+                    'response' => $res,
+                    'curl_error' => $curlError
+                ]);
+
+                if ($curlError) {
+                    Log::error('OTP SMS CURL Error: ' . $curlError);
+                    // Still return success as OTP is generated, SMS might be delayed
+                }
+            } else {
+                Log::info('Static OTP used for test mobile: ' . $mobile);
+            }
+
+            return response()->json([
+                'response' => true,
+                'message' => 'OTP sent successfully. It will expire in ' . $otpExpirationMinutes . ' minutes.',
+                'otp' => $otp, // Remove this in production
+                'expires_in_minutes' => $otpExpirationMinutes
+            ], 200);
         } catch (\Exception $e) {
-            return response()->json(['response'=>false,'message'=>$e->getMessage()],500);
+            Log::error('OTP send error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json([
+                'response' => false,
+                'message' => $e->getMessage()
+            ], 500);
         }
     }
 
@@ -87,8 +180,19 @@ class AuthController extends Controller
             else {
                 $user = User::create(['country_code'=>$request->country_code,'mobile'=>$request->mobile,'user_type'=>'customer','last_login_as'=>'customer']);
             }
-            $customer = Customer::where(['mobile'=>$request->mobile])->first();
+            // Check if customer exists (including soft-deleted ones)
+            $customer = Customer::withTrashed()->where(['mobile'=>$request->mobile])->first();
+
             if ($customer) {
+                // Customer exists, check if deactivated
+                if ($customer->trashed()) {
+                    return response()->json([
+                        'response' => false,
+                        'message' => 'Your account has been deactivated. Please contact support for assistance.'
+                    ], 403);
+                }
+
+                // Customer is active, proceed with login
                 $token = $customer->createToken('Gt-Customer'.$request->mobile)->plainTextToken;
                 $customer->fcm = $request->fcm;
                 $customer->save();
@@ -100,6 +204,7 @@ class AuthController extends Controller
                 return response()->json(['response'=>true,'message'=>'Login Successfully','token'=>$token,'data'=>$data],200);
             }
             else {
+                // Customer doesn't exist, create new one
                 $customer = Customer::create(['user_id'=>$user->id,'country_code'=>$request->country_code,'mobile' => $request->mobile,'fcm'=>$request->fcm]);
                 $token = $customer->createToken('Gt-Customer'.$request->mobile)->plainTextToken;
 
@@ -139,8 +244,11 @@ class AuthController extends Controller
                 $user = User::create(['country_code'=>$request->country_code,'mobile'=>$request->mobile,'user_type'=>'agent','last_login_as'=>'agent']);
             }
 
-            $agent = Agent::where(['mobile'=>$request->mobile])->first();
+            // Check if agent exists (including soft-deleted ones)
+            $agent = Agent::withTrashed()->where(['mobile'=>$request->mobile])->first();
+
             if (!$agent) {
+                // Agent doesn't exist, create new one
                 $agent = Agent::create(['country_code'=>$request->country_code,'user_id'=>$user->id,'mobile'=>$request->mobile,'fcm'=>$request->fcm]);
                 $token = $agent->createToken('Gt-Agent'.$request->mobile)->plainTextToken;
                 $data = $agent;
@@ -148,6 +256,15 @@ class AuthController extends Controller
                 $data->login = 'Agent';
             }
             else {
+                // Agent exists, check if deactivated
+                if ($agent->trashed()) {
+                    return response()->json([
+                        'response' => false,
+                        'message' => 'Your account has been deactivated. Please contact support for assistance.'
+                    ], 403);
+                }
+
+                // Agent is active, proceed with login
                 $token = $agent->createToken('Gt-Agent'.$request->mobile)->plainTextToken;
                 $agent->fcm = $request->fcm;
                 $agent->save();

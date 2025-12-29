@@ -171,7 +171,7 @@ const Dashboard = () => {
                   </div>
                   <div>
                     <h6 className="text-muted mb-1">Total Earnings</h6>
-                    <h3 className="mb-0">₹{earnning_count}</h3>
+                    <h3 className="mb-0">₹{earnning_count?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}</h3>
                   </div>
                 </div>
               </div>

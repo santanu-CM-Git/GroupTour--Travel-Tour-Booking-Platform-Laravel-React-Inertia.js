@@ -139,13 +139,13 @@ class LocationController extends Controller
                        ->orWhereDate('start_date', '>=', now()->toDateString());
                  })->get();
 
-             // Only show location if it has available packages
-             if ($availablePackages->isEmpty()) {
-                 return null;
-             }
-
              $lowest_price = $availablePackages->min('discounted_price') ?? 0;
              $active_packages_count = $availablePackages->count();
+
+             // Only show location if active_packages_count > 0
+             if ($active_packages_count <= 0) {
+                 return null;
+             }
 
              return [
                  'location_id' => $location->id,
@@ -198,6 +198,13 @@ class LocationController extends Controller
                 ->limit(5)
                 ->get()
                 ->map(function ($location) {
+                    $active_packages_count = $location->package->count();
+
+                    // Only show location if active_packages_count > 0
+                    if ($active_packages_count <= 0) {
+                        return null;
+                    }
+
                     return [
                         'location_id' => $location->id,
                         'location_name' => $location->name,
@@ -205,9 +212,11 @@ class LocationController extends Controller
                         'backgroud_image_url' => $location->backgroud_image_url,
                         'lowest_price' => $location->package->min('discounted_price') ?? 0,
                         'total' => 0,
-                        'active_packages_count' => $location->package->count()
+                        'active_packages_count' => $active_packages_count
                     ];
-                });
+                })
+                ->filter()
+                ->values();
         }
 
         //  dd($topLocations);

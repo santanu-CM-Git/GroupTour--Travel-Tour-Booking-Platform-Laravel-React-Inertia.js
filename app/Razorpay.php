@@ -67,7 +67,7 @@ trait Razorpay
                     'type' => 'route',
                     "reference_id" => uniqid(),
                     'legal_business_name' => $data->agent_name,
-                    'business_type' => 'individual',
+                    'business_type' => $data->business_type,
                     'contact_name' => $data->agent_name,
                     'profile' => [
                         'category' => 'tours_and_travel',
@@ -95,6 +95,118 @@ trait Razorpay
             }
     }
 
+    public function stakeholders($data)
+    {
+        $key = env('RAZORPAY_KEY_ID');
+        $secret = env('RAZORPAY_KEY_SECRET');
+        Log::info('pann',['pan_id',$data]);
+
+        $payload = [
+            "name" => $data->agent_name,   // e.g. "Gaurav Kumar"
+            "email" => $data->email, // e.g. "gaurav.kumar@example.com"
+
+            "addresses" => [
+                "residential" => [
+                    "street" => $data->street,        // "506, Koramangala 1st block"
+                    "city" => $data->city,            // "Bengaluru"
+                    "state" => $data->state,          // "Karnataka"
+                    "postal_code" => $data->pincode,   // "560034"
+                    "country" => "IN"
+                ]
+            ],
+
+            "kyc" => [
+                "pan" => $data->pan,                  // "AACCO2432K"
+            ],
+
+            "notes" => [
+                "random_key_by_partner" => rand(1000,9999)
+            ]
+        ];
+
+        $response = Http::withBasicAuth($key, $secret)
+            ->post("https://api.razorpay.com/v2/accounts/{$data->razorpayAccountId}/stakeholders", $payload);
+
+        if ($response->successful()) {
+            return [
+                'success' => true,
+                'id' => $response['id']
+            ];
+        }
+
+        return [
+            'success' => false,
+            'message' => $response->json()['error']['description'] ?? 'Something went wrong'
+        ];
+    }
+
+
+    public function requestProductConfiguration($data)
+    {
+        $key = env('RAZORPAY_KEY_ID');
+        $secret = env('RAZORPAY_KEY_SECRET');
+
+        $accountId = $data->razorpayAccountId; // e.g. acc_HQVlm3bnPmccC0
+
+        $payload = [
+            "product_name" => "route",
+            "tnc_accepted" => true
+        ];
+
+        $response = Http::withBasicAuth($key, $secret)
+            ->post("https://api.razorpay.com/v2/accounts/{$accountId}/products", $payload);
+
+        if ($response->successful()) {
+            $responseData = $response->json();
+            return [
+                "success" => true,
+                "id" => $responseData['id'] ?? null,
+                "data" => $responseData
+            ];
+        }
+
+        return [
+            "success" => false,
+            "message" => $response->json()['error']['description'] ?? 'Unknown error'
+        ];
+    }
+
+
+    public function updateProductConfiguration($data)
+    {
+        $key = env('RAZORPAY_KEY_ID');
+        $secret = env('RAZORPAY_KEY_SECRET');
+
+        $accountId = $data->razorpayAccountId;    // e.g. acc_HQVlm3bnPmccC0
+        $productId = $data->razorpayProductRouteId;    // e.g. acc_prd_HEgNpywUFctQ9e
+
+        $payload = [
+            "settlements" => [
+                "account_number"   => $data->bank_account_no,
+                "ifsc_code"        => $data->ifsc_code,
+                "beneficiary_name" => $data->agent_name,
+            ],
+            "tnc_accepted" => true
+        ];
+
+        $response = Http::withBasicAuth($key, $secret)
+            ->patch("https://api.razorpay.com/v2/accounts/{$accountId}/products/{$productId}", $payload);
+
+        if ($response->successful()) {
+            return [
+                "success" => true,
+                "data" => $response->json()
+            ];
+        }
+
+        return [
+            "success" => false,
+            "message" => $response->json()['error']['description'] ?? 'Unknown error'
+        ];
+    }
+
+
+
 
     public function razorpay_order_create ($request,$amount,$razorpayAccountId,$transfer_amount,$agent) {
         $key = env('RAZORPAY_KEY_ID');
@@ -120,7 +232,7 @@ trait Razorpay
                         ]
                     ]
                 ]);
-
+            return $response->json();
     }
 
 
@@ -233,6 +345,42 @@ trait Razorpay
             return ['success'=>true,'kyc_verified'=>$response['active']];
         } else {
             return ['success'=>false,'kyc_verified'=>false];
+        }
+    }
+
+    public function razorpay_product_activation_status($data) {
+        $key = env('RAZORPAY_KEY_ID');
+        $secret = env('RAZORPAY_KEY_SECRET');
+
+        $accountId = $data->razorpayAccountId;
+        $productId = $data->razorpayProductRouteId;
+
+        if (!$accountId || !$productId) {
+            return [
+                'success' => false,
+                'message' => 'Missing Razorpay account ID or product ID'
+            ];
+        }
+
+        $response = Http::withBasicAuth($key, $secret)
+            ->get("https://api.razorpay.com/v2/accounts/{$accountId}/products/{$productId}");
+
+        if ($response->successful()) {
+            $responseData = $response->json();
+            $activationStatus = $responseData['activation_status'] ?? null;
+
+            return [
+                'success' => true,
+                'activation_status' => $activationStatus,
+                'is_activated' => $activationStatus === 'activated',
+                'data' => $responseData
+            ];
+        } else {
+            return [
+                'success' => false,
+                'message' => $response->json()['error']['description'] ?? 'Unknown error',
+                'is_activated' => false
+            ];
         }
     }
 

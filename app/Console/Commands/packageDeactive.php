@@ -53,11 +53,10 @@ class packageDeactive extends Command
                     $package->status = 'Inactive';
                     $package->save();
                 }
-
                 $this->info($packages->count() . ' packages have been deactivated.');
             } else {
                 $this->info('No packages need to be deactivated.');
             }
-            
+
     }
 }

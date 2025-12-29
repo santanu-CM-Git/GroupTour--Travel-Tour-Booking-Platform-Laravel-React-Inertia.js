@@ -14,3 +14,4 @@ Schedule::command('app:package-deactive-command')->everyMinute()->withoutOverlap
 Schedule::command('app:booking-reminder-command')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('app:booking-auto-refund')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('app:razor-pay-fund-a-c-verified')->everyMinute()->withoutOverlapping()->onOneServer();
+Schedule::command('app:razorpay-product-activation-check')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

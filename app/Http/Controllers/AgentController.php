@@ -56,7 +56,8 @@ class AgentController extends Controller
 
             $credit = Transaction::where(['agent_id'=>$agent_id,'type'=>'credit'])->sum('amount') ?? 0;
             $debit = Transaction::where(['agent_id'=>$agent_id,'type'=>'debit'])->sum('amount') ?? 0;
-            $data['total_earnning'] = $credit - $debit ?? 0;
+            $totalEarning = ($credit ?? 0) - ($debit ?? 0);
+            $data['total_earnning'] = round($totalEarning, 2);
 
             $today = Carbon::now()->toDateString();
             $data['total'] = Booking::where(['agent_id'=>$agent_id,'status'=>'accepted'])->count() ?? 0;
@@ -404,10 +405,10 @@ class AgentController extends Controller
 
             }
 
-        $packages= $query->paginate();
+        $packages= $query->get();
 
             // Add wishlist status to each package
-        $packages->getCollection()->transform(function ($package) use ($customer) {
+        $packages->transform(function ($package) use ($customer) {
             $isWishlisted = Wishlist::where('customer_id', $customer->id)
                 ->where('package_id', $package->id)
                 ->exists();
@@ -791,6 +792,8 @@ class AgentController extends Controller
                 'country' => 'required|string:255',
                 'gst' =>    'nullable|string:255',
                 'pan' =>    'nullable|string:255',
+                'aadhar' => 'nullable|string:255',
+                'business_type' => 'nullable|string:255',
              ]);
 
              $data = new PaymentAccount();
@@ -812,6 +815,8 @@ class AgentController extends Controller
              $data->country = $request->country;
              $data->pan = $request->pan;
              $data->gst = $request->gst;
+             $data->aadhar = $request->aadhar;
+             $data->business_type = $request->business_type;
             //  $data->save();
 
 
@@ -835,13 +840,33 @@ class AgentController extends Controller
                     $data->fundAccountId = $fund['id'];
                 }
 
-                
+
 
              $acount = $this->route_Ac_Create($data);
              if ($acount['success']===false) {
                 return response()->json(['response'=>false,'message'=>$acount['message']],200);
             } else {
                 $data->razorpayAccountId = $acount['id'];
+            }
+
+
+            $stakeholders = $this->stakeholders($data);
+             if ($stakeholders['success']===false) {
+                return response()->json(['response'=>false,'message'=>$stakeholders['message']],200);
+            } else {
+                $data->razorpayStkHldAccountId = $stakeholders['id'];
+            }
+
+            $route = $this->requestProductConfiguration($data);
+             if ($route['success']===false) {
+                return response()->json(['response'=>false,'message'=>$route['message']],200);
+            } else {
+                $data->razorpayProductRouteId = $route['id'];
+            }
+
+            $route = $this->updateProductConfiguration($data);
+             if ($route['success']===false) {
+                return response()->json(['response'=>false,'message'=>$route['message']],200);
             }
 
             //  dd($data->razorpayAccountId);

@@ -10,6 +10,7 @@ use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Location;
 use App\Models\Package;
+use App\Models\PaymentAccount;
 use App\Models\RequestQuote;
 use App\Models\Setting;
 use App\Models\Transaction;
@@ -24,7 +25,7 @@ class AdminController extends Controller
         $agent_count = Agent::count();
         $user_count = Customer::count();
         $booking_count = Booking::whereNotIn('status',['cancelled','rejected'])->count();
-        $earnning_count = Transaction::where(['type'=>'credit'])->sum('amount');
+        $earnning_count = round(Transaction::where(['type'=>'credit'])->sum('amount') ?? 0, 2);
 
         $bookings = Booking::latest()->limit(5)->with('package','customer','agent')->get();
         $users = Customer::latest()->limit(5)->get();
@@ -256,13 +257,74 @@ class AdminController extends Controller
 
     public function agent_details (Request $request, $id) {
         try {
-            $agent = Agent::where(['id'=>$id])->with('children.user_type.user_type','reviews.customer')->first();
+            $agent = Agent::withTrashed()->where(['id'=>$id])->with('children.user_type.user_type','reviews.customer')->first();
+
+            if (!$agent) {
+                return redirect()->route('agents')->with('error', 'Agent not found.');
+            }
+
             $agent->formattedDate = Carbon::parse($agent->created_at)->format('Y M d');
 
             // dd($agent);
             return Inertia::render('admin/agent/AgentDetails',['agent'=>$agent]);
         } catch (\Exception $e) {
             return redirect()->back()->with('error',$e->getMessage());
+        }
+    }
+
+    public function agent_deactivate (Request $request, $id) {
+        try {
+            $agent = Agent::findOrFail($id);
+
+            if ($agent->trashed()) {
+                return redirect()->back()->with('error', 'Agent is already deactivated.');
+            }
+
+            // Optionally deactivate Razorpay account if exists
+            // $paymentAccount = $agent->agent_payment_account;
+            // if ($paymentAccount && $paymentAccount->razorpayAccountId) {
+            //     try {
+            //         $key = env('RAZORPAY_KEY_ID');
+            //         $secret = env('RAZORPAY_KEY_SECRET');
+            //         $accountId = $paymentAccount->razorpayAccountId;
+
+            //         $response = \Illuminate\Support\Facades\Http::withBasicAuth($key, $secret)
+            //             ->delete("https://api.razorpay.com/v2/accounts/{$accountId}");
+
+            //         // Log the response but don't fail if Razorpay deactivation fails
+            //         if (!$response->successful()) {
+            //             \Illuminate\Support\Facades\Log::warning('Failed to deactivate Razorpay account for agent: ' . $id, [
+            //                 'response' => $response->json()
+            //             ]);
+            //         }
+            //     } catch (\Exception $e) {
+            //         \Illuminate\Support\Facades\Log::error('Error deactivating Razorpay account: ' . $e->getMessage());
+            //     }
+            // }
+
+            // Soft delete the agent (deactivate)
+            $agent->delete();
+
+            return redirect()->back()->with('success', 'Agent deactivated successfully.');
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function agent_activate (Request $request, $id) {
+        try {
+            $agent = Agent::withTrashed()->findOrFail($id);
+
+            if (!$agent->trashed()) {
+                return redirect()->back()->with('error', 'Agent is already active.');
+            }
+
+            // Restore the agent (activate)
+            $agent->restore();
+
+            return redirect()->back()->with('success', 'Agent activated successfully.');
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         }
     }
 
@@ -274,7 +336,7 @@ class AdminController extends Controller
     }
 
     public function user_details (Request $request, $id) {
-        $customer = Customer::where('id', $id)
+        $customer = Customer::withTrashed()->where('id', $id)
             ->with(['bookings.package', 'bookings.agent'])
             ->first();
 
@@ -285,6 +347,40 @@ class AdminController extends Controller
         $customer->formattedDate = Carbon::parse($customer->created_at)->format('Y M d');
         // dd($customer);
         return Inertia::render('admin/user/UserDetails', ['customer' => $customer]);
+    }
+
+    public function customer_deactivate (Request $request, $id) {
+        try {
+            $customer = Customer::findOrFail($id);
+
+            if ($customer->trashed()) {
+                return redirect()->back()->with('error', 'Customer is already deactivated.');
+            }
+
+            // Soft delete the customer (deactivate)
+            $customer->delete();
+
+            return redirect()->back()->with('success', 'Customer deactivated successfully.');
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function customer_activate (Request $request, $id) {
+        try {
+            $customer = Customer::withTrashed()->findOrFail($id);
+
+            if (!$customer->trashed()) {
+                return redirect()->back()->with('error', 'Customer is already active.');
+            }
+
+            // Restore the customer (activate)
+            $customer->restore();
+
+            return redirect()->back()->with('success', 'Customer activated successfully.');
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
     }
 
     public function packages (Request $request) {

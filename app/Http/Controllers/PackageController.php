@@ -36,24 +36,43 @@ class PackageController extends Controller
             'description' => 'required|string',
             'cover_photo' => 'nullable|image|mimes:jpeg,png,jpg,webp',
             'seat_slots' => 'nullable|integer',
-            'price' => 'required|numeric|min:0',
-            'discounted_price' => 'nullable|numeric|min:0',
+            'price' => 'required|numeric|min:1',
+            'discounted_price' => 'required|numeric|min:1',
             'children_price' => 'nullable',
             'date_type' => 'required|boolean',
             'start_date' => 'nullable|date',
             'end_date' => 'required|date|after:today',
 
-            'itinerary' => 'required|array',
-            'itinerary.*.day' => 'required|integer',
+            'itinerary' => 'required|array|min:1',
+            'itinerary.*.day' => 'required|integer|min:1|distinct',
             'itinerary.*.description' => 'required|string',
             'itinerary.*.images' => 'nullable|array',
-            'itinerary.*.images.*' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'itinerary.*.images.*' => 'nullable|image|mimes:jpeg,png,jpg,webp',
 
             'refund' => 'nullable|array',
             'document' => 'nullable|string',
             'package_inclusion' => 'nullable|string',
             'package_exclusion' => 'nullable|string',
             'customer_id' => 'nullable|integer|exists:customers,id',
+        ], [
+            'price.required' => 'The package price is required.',
+            'price.numeric' => 'The package price must be a valid number.',
+            'price.min' => 'The package price must be at least ₹1.',
+            'discounted_price.required' => 'The discounted price is required.',
+            'discounted_price.numeric' => 'The discounted price must be a valid number.',
+            'discounted_price.min' => 'The discounted price must be at least ₹1.',
+            'itinerary.required' => 'The itinerary is required. Please add at least one day to your itinerary.',
+            'itinerary.array' => 'The itinerary must be a valid list.',
+            'itinerary.min' => 'Please add at least one day to your itinerary.',
+            'itinerary.*.day.required' => 'The day number is required for each itinerary item.',
+            'itinerary.*.day.integer' => 'The day number must be a valid number.',
+            'itinerary.*.day.min' => 'The day number must be at least 1.',
+            'itinerary.*.day.distinct' => 'Each day number must be unique. Please do not repeat day numbers.',
+            'itinerary.*.description.required' => 'The description is required for each day.',
+            'itinerary.*.description.string' => 'The description must be text.',
+            'itinerary.*.images.array' => 'The images must be a valid list.',
+            'itinerary.*.images.*.image' => 'Each image must be a valid image file.',
+            'itinerary.*.images.*.mimes' => 'Images must be in jpeg, png, jpg, or webp format.',
         ]);
 
         if ($validator->fails()) {
@@ -136,7 +155,7 @@ class PackageController extends Controller
         }
 
     }
-    
+
     public function update_package(Request $request)
     {
         $agentInfo = $this->getAgentIds();
@@ -157,24 +176,63 @@ class PackageController extends Controller
             'description' => 'required|string',
             'cover_photo' => 'nullable',
             'seat_slots' => 'nullable|integer',
-            'price' => 'required|numeric|min:0',
-            'discounted_price' => 'nullable|numeric|min:0',
+            'price' => 'required|numeric|min:1',
+            'discounted_price' => 'nullable|numeric|min:1',
             'children_price' => 'nullable',
             'date_type' => 'required|boolean',
             'start_date' => 'nullable|date',
             'end_date' => 'required|date|after:today',
 
-            'itinerary' => 'required|array',
-            'itinerary.*.day' => 'required|integer',
+            'itinerary' => 'required|array|min:1',
+            'itinerary.*.day' => 'required|integer|min:1|distinct',
             'itinerary.*.description' => 'required|string',
             'itinerary.*.images' => 'nullable|array',
-            'itinerary.*.images.*' => 'nullable',
+            'itinerary.*.images.*' => [
+                'nullable',
+                function ($attribute, $value, $fail) {
+                    // Check if value is an uploaded file
+                    if ($value instanceof \Illuminate\Http\UploadedFile) {
+                        // Validate as image file
+                        $allowedMimes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+                        if (!in_array($value->getMimeType(), $allowedMimes)) {
+                            $fail('The image must be a file of type: jpeg, png, jpg, webp.');
+                            return;
+                        }
+                    } elseif (is_string($value)) {
+                        // If it's a string (existing path/URL), validate length
+                        if (strlen($value) > 500) {
+                            $fail('The image path/URL is too long (max 500 characters).');
+                        }
+                    } elseif ($value !== null) {
+                        // Invalid type
+                        $fail('The image must be either a valid image file or a string path/URL.');
+                    }
+                },
+            ],
 
             'refund' => 'nullable|array',
             'document' => 'nullable|string',
             'package_inclusion' => 'nullable|string',
             'package_exclusion' => 'nullable|string',
             'customer_id' => 'nullable|integer|exists:customers,id',
+        ], [
+            'price.required' => 'The package price is required.',
+            'price.numeric' => 'The package price must be a valid number.',
+            'price.min' => 'The package price must be at least ₹1.',
+            'discounted_price.numeric' => 'The discounted price must be a valid number. Leave it empty if you don\'t want to set a discounted price.',
+            'discounted_price.min' => 'The discounted price must be at least ₹1. Leave it empty if you don\'t want to set a discounted price.',
+            'itinerary.required' => 'The itinerary is required. Please add at least one day to your itinerary.',
+            'itinerary.array' => 'The itinerary must be a valid list.',
+            'itinerary.min' => 'Please add at least one day to your itinerary.',
+            'itinerary.*.day.required' => 'The day number is required for each itinerary item.',
+            'itinerary.*.day.integer' => 'The day number must be a valid number.',
+            'itinerary.*.day.min' => 'The day number must be at least 1.',
+            'itinerary.*.day.distinct' => 'Each day number must be unique. Please do not repeat day numbers.',
+            'itinerary.*.description.required' => 'The description is required for each day.',
+            'itinerary.*.description.string' => 'The description must be text.',
+            'itinerary.*.images.array' => 'The images must be a valid list.',
+            'itinerary.*.images.*.image' => 'Each image must be a valid image file.',
+            'itinerary.*.images.*.mimes' => 'Images must be in jpeg, png, jpg, or webp format.',
         ]);
 
         if ($validator->fails()) {

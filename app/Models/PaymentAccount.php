@@ -26,9 +26,14 @@ class PaymentAccount extends Model
         'country',
         'pan',
         'gst',
+        'aadhar',
+        'business_type',
         'contactId',
         'fundAccountId',
-        'razorpayAccountId'
+        'razorpayAccountId',
+        'razorpayStkHldAccountId',
+        'razorpayProductRouteId',
+        'kyc_verified',
     ];
 
     public function user () {

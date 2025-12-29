@@ -1,6 +1,7 @@
-import { usePage, Link } from '@inertiajs/react';
+import { usePage, Link, router } from '@inertiajs/react';
 import Layout from "@/components/admin/Layout";
-import React from "react";
+import React, { useEffect } from "react";
+import Swal from 'sweetalert2';
 
 interface Booking {
     id: number;
@@ -30,12 +31,71 @@ interface User {
     profile_photo: string;
     created_at: string;
     formattedDate: string;
+    deleted_at?: string | null;
     bookings: Booking[];
 }
 
 const UserDetails = () => {
-    const { customer } = usePage().props as {
+    const { customer, flash } = usePage().props as {
         customer?: User;
+        flash?: {
+            success?: string;
+            error?: string;
+        };
+    };
+
+    // Show flash messages
+    useEffect(() => {
+        if (flash?.success) {
+            Swal.fire({
+                title: "Success!",
+                text: flash.success,
+                icon: "success",
+                confirmButtonColor: "#4CAF50"
+            });
+        }
+        if (flash?.error) {
+            Swal.fire({
+                title: "Error!",
+                text: flash.error,
+                icon: "error",
+                confirmButtonColor: "#d33"
+            });
+        }
+    }, [flash]);
+
+    const handleDeactivate = () => {
+        Swal.fire({
+            title: 'Are you sure?',
+            text: `Do you want to deactivate ${customer?.first_name} ${customer?.last_name}? This action will prevent the user from accessing their account.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Yes, deactivate!',
+            cancelButtonText: 'Cancel'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                router.post(route('customer.deactivate', { id: customer?.id }));
+            }
+        });
+    };
+
+    const handleActivate = () => {
+        Swal.fire({
+            title: 'Are you sure?',
+            text: `Do you want to activate ${customer?.first_name} ${customer?.last_name}?`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#4CAF50',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Yes, activate!',
+            cancelButtonText: 'Cancel'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                router.post(route('customer.activate', { id: customer?.id }));
+            }
+        });
     };
 
     return (
@@ -55,8 +115,26 @@ const UserDetails = () => {
                                     </ul>
                                 </div>
                                 <div className="col-md-12">
-                                    <div className="page-header-title">
+                                    <div className="page-header-title d-flex justify-content-between align-items-center">
                                         <h2 className="mb-0">User Details</h2>
+                                        {customer && !customer.deleted_at && (
+                                            <button
+                                                onClick={handleDeactivate}
+                                                className="btn btn-danger"
+                                            >
+                                                <i className="fas fa-ban me-2"></i>
+                                                Deactivate Account
+                                            </button>
+                                        )}
+                                        {customer && customer.deleted_at && (
+                                            <button
+                                                onClick={handleActivate}
+                                                className="btn btn-success"
+                                            >
+                                                <i className="fas fa-check me-2"></i>
+                                                Activate Account
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             </div>

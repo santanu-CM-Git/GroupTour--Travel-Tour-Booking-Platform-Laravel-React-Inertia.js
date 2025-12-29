@@ -51,12 +51,19 @@ class BookingController extends Controller
                 'end_date'          => 'required|date',
                 'adult'             => 'required|integer',
                 'children'          => 'nullable|integer',
-                'amount'            => 'required|numeric|min:0',
+                'amount'            => 'required|numeric|min:1',
                 'tax'               => 'required|numeric|min:0',
                 'booking_fee'       => 'required|numeric|min:0',
                 'coupon_code'       => 'nullable|string',
                 'coupon_discount'   => 'nullable|numeric|min:0',
-                'final_amount'      => 'required|numeric|min:0',
+                'final_amount'      => 'required|numeric|min:1',
+            ], [
+                'amount.required' => 'The package amount is required.',
+                'amount.numeric' => 'The package amount must be a valid number.',
+                'amount.min' => 'The amount should be greater than 0.',
+                'final_amount.required' => 'The final amount is required.',
+                'final_amount.numeric' => 'The final amount must be a valid number.',
+                'final_amount.min' => 'The final amount should be greater than 0.',
             ]);
             $total_slot = $request->adult + $request->children;
             $package = Package::where(['id'=>$request->package_id])->with('agent.agent_payment_account')->first();
@@ -333,10 +340,10 @@ class BookingController extends Controller
             $query = Booking::where(['agent_id'=>$agent_id])->with('customer','package','co_traveller')->orderBy('id','desc');
 
             if ($request->filled('start_date') && $request->filled('end_date')) {
-                $query->whereBetween('created_at', [
-                    $request->start_date,
-                    $request->end_date
-            ]);
+                // Filter bookings where travel dates overlap with the requested date range
+                // A booking overlaps if: start_date <= request.end_date AND end_date >= request.start_date
+                $query->where('start_date', '<=', $request->end_date)
+                      ->where('end_date', '>=', $request->start_date);
             }
 
             $booking = $query->get();
